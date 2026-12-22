@@ -1,0 +1,5 @@
+{
+  "welcome": "Welcome, {name}!",
+  "cart": {"total": "Total: {{amount}} {{currency}}"},
+  "actions": ["Pay", "Cancel"]
+}

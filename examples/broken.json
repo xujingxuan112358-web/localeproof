@@ -1,0 +1,6 @@
+{
+  "welcome": "欢迎，{user}！",
+  "cart": {"total": "合计：{{amount}}"},
+  "actions": ["付款"],
+  "old": "过期"
+}
