@@ -1,0 +1,21 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "localeproof"
+version = "0.2.0"
+description = "Check JSON translation trees and interpolation variables offline"
+requires-python = ">=3.10"
+readme = "README.md"
+license = "MIT"
+dependencies = []
+
+[project.scripts]
+localeproof = "localeproof:main"
+
+[project.urls]
+Repository = "https://github.com/xujingxuan112358-web/localeproof"
+
+[tool.setuptools]
+py-modules = ["localeproof"]

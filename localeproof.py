@@ -66,28 +66,79 @@ def compare(base, target, path=""):
                         extra=sorted((actual - expected).elements()))
 
 
+def inventory(root):
+    """Return relative paths so language trees can be compared by namespace."""
+    names = set()
+
+    def fail(error):
+        raise error
+
+    import os
+    for folder, _, files in os.walk(root, onerror=fail):
+        for name in files:
+            if name.endswith(".json"):
+                names.add((Path(folder) / name).relative_to(root))
+    return names
+
+
+def reports_for(source, targets):
+    root = Path(source)
+    if not root.is_dir():
+        base = read(root)
+        for file in targets:
+            yield report(file, base)
+        return
+
+    files = inventory(root)
+    if not files:
+        raise ValueError("no .json files in source directory")
+    originals = {}
+    for name in sorted(files):
+        try:
+            originals[name] = read(root / name)
+        except (OSError, ValueError, RecursionError) as error:
+            raise ValueError(f"{name}: {error}") from error
+    for file in targets:
+        target = Path(file)
+        try:
+            if not target.is_dir():
+                raise ValueError("expected a translation directory")
+            found = inventory(target)
+        except (OSError, ValueError) as error:
+            yield input_error(file, error)
+            continue
+        for name in sorted(files | found):
+            path = str(target / name)
+            if name in files and name in found:
+                yield report(path, originals[name])
+            else:
+                code = "missing-file" if name in files else "extra-file"
+                yield dict(file=path, issues=[dict(path="", code=code)])
+
+
+def input_error(file, error):
+    return dict(file=file, issues=[dict(code="input", path="", error=str(error))])
+
+
+def report(file, base):
+    try:
+        return dict(file=file, issues=list(compare(base, read(file))))
+    except (OSError, ValueError, RecursionError) as error:
+        return input_error(file, error)
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("source")
-    parser.add_argument("targets", nargs="+")
+    parser.add_argument("source", help="reference JSON file or directory")
+    parser.add_argument("targets", nargs="+", help="translated files or matching directories")
     parser.add_argument("--json", action="store_true", help="emit a JSON array")
     args = parser.parse_args(argv)
-    reports = []
-    status = 0
-    for index, file in enumerate([args.source, *args.targets]):
-        try:
-            data = read(file)
-            if index == 0:
-                source = data
-                continue
-            issues = list(compare(source, data))
-            status = max(status, int(bool(issues)))
-        except (OSError, ValueError, RecursionError) as error:
-            issues = [dict(code="input", path="", error=str(error))]
-            status = 2
-        reports.append(dict(file=file, issues=issues))
-        if index == 0:
-            break
+    try:
+        reports = list(reports_for(args.source, args.targets))
+    except (OSError, ValueError, RecursionError) as error:
+        reports = [input_error(args.source, error)]
+    status = max((2 if item["code"] == "input" else 1
+                  for row in reports for item in row["issues"]), default=0)
     if args.json:
         print(json.dumps(reports, indent=2))
     else:
@@ -95,7 +146,7 @@ def main(argv=None):
             print(f"{report['file']}: {len(report['issues'])} issue(s)")
             for item in report["issues"]:
                 details = {k: v for k, v in item.items() if k not in ("path", "code")}
-                print(" ", json.dumps(item["path"], ensure_ascii=False), item["code"],
+                print(" ", json.dumps(item["path"], ensure_ascii=True), item["code"],
                       json.dumps(details, ensure_ascii=False) if details else "")
     return status
 

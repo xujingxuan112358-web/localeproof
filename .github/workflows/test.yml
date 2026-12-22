@@ -17,3 +17,5 @@ jobs:
           python-version: ${{ matrix.python }}
       - run: python -m unittest -v
       - run: python localeproof.py examples/en.json examples/zh.json
+      - run: python -m pip install .
+      - run: localeproof examples/en.json examples/zh.json

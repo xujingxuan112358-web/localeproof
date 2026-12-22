@@ -1,13 +1,27 @@
 # LocaleProof
 
-Catch broken variables and missing keys before shipping JSON translations.
-One Python file, no dependencies, no network access. Python 3.10+.
+**Find missing JSON files, keys and variables before a translation reaches production.**
 
-## Try it
+[中文快速开始](#中文使用说明) · [Report a bug](https://github.com/xujingxuan112358-web/localeproof/issues/new)
 
-Run from the checkout or copy localeproof.py into your project.
+A checkout page expects `{{amount}} {{currency}}`. A translation keeps the amount but drops the currency.
+LocaleProof points to `/cart/total` and names the missing variable. Reordering the two variables is fine.
+
+Checks run locally with Python 3.10+ and zero runtime dependencies. No API key or telemetry.
+
+## Check your own project
+
+With uv and Git installed, run directly from the release tag:
 
 ```sh
+uvx --from git+https://github.com/xujingxuan112358-web/localeproof.git@v0.2.0 localeproof locales/en locales/zh
+```
+
+Or clone and run with Python alone:
+
+```sh
+git clone https://github.com/xujingxuan112358-web/localeproof.git
+cd localeproof
 python3 localeproof.py examples/en.json examples/zh.json
 python3 localeproof.py --json examples/en.json examples/broken.json
 ```
@@ -20,6 +34,18 @@ to the field to edit, even when translations reorder variables.
 {"path":"/cart/total","code":"variables","missing":["{{currency}}"],"extra":[]}
 ```
 
+## Compare language directories
+
+```sh
+python3 localeproof.py locales/en locales/fr locales/zh
+```
+
+Directories are matched recursively by relative path. If only English has
+`shop/cart.json`, French reports `missing-file`. A French-only file reports
+`extra-file`. Shared files are checked for key and variable differences.
+An empty source tree or absent target directory is an input error. Only lowercase
+`.json` files are scanned. For flat layouts use `locales/en.json locales/fr.json`.
+
 ## Use in CI
 
 After checkout and Python setup, add a step like this to your workflow.
@@ -27,7 +53,9 @@ List each target explicitly so a missing file fails the build.
 
 ```yaml
 - name: Validate translations
-  run: python3 localeproof.py locales/en.json locales/zh.json locales/fr.json
+  run: |
+    python -m pip install git+https://github.com/xujingxuan112358-web/localeproof.git@v0.2.0
+    localeproof locales/en.json locales/zh.json locales/fr.json
 ```
 
 Exit codes are 0 for clean, 1 for findings and 2 for invalid input or usage.
@@ -45,7 +73,15 @@ Duplicate keys and nonstandard NaN or Infinity constants are input errors.
 ## 中文使用说明
 
 把原文 JSON 放在第一个参数，后面可跟多个译文文件。工具在本地运行，无需 API 密钥。
-上面的第二条命令会报告四处问题。可对照 examples/zh.json 修复 broken.json，再运行一次。
+下载仓库后，在仓库根目录运行以下命令。第一条通过，第二条会报告四处问题。
+
+```sh
+python3 localeproof.py examples/en.json examples/zh.json
+python3 localeproof.py examples/en.json examples/broken.json
+```
+
+如果每个语言有独立目录，可运行 `python3 localeproof.py locales/en locales/zh`，按相对路径递归检查。
+可对照 examples/zh.json 修复 broken.json，再运行一次。
 返回码 0 表示通过，1 表示译文存在差异，2 表示文件或参数错误。
 
 ## Contributing
@@ -55,7 +91,7 @@ For a bug, include a minimal synthetic source and target, Python version,
 actual output and expected outcome. Remove private messages and customer data.
 For new placeholder formats include a test for literal text that should stay untouched.
 
-A complete optional workflow is in docs/github-actions.yml.example. To enable it, copy it to .github/workflows/test.yml with a workflow-authorized account.
+Tried it on a real project? [Share a result](https://github.com/xujingxuan112358-web/localeproof/issues/new?template=feedback.md) with your framework, file layout and one thing that helped or got in the way.
 
 ## License
 
