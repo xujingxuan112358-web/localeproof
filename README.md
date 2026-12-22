@@ -56,3 +56,7 @@ actual output and expected outcome. Remove private messages and customer data.
 For new placeholder formats include a test for literal text that should stay untouched.
 
 A complete optional workflow is in docs/github-actions.yml.example. To enable it, copy it to .github/workflows/test.yml with a workflow-authorized account.
+
+## License
+
+Released under the [MIT License](LICENSE).
